@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f7f9">
+<meta name="description" content="个人睡眠记录与习惯追踪工具">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="睡眠记录">
+<link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./apple-touch-icon.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=5">
+<link rel="manifest" href="./manifest.webmanifest?v=5">
+<title>睡眠记录（本地版）</title>
+<!--
+  睡眠记录 · 单文件本地版
+  用法：双击本文件即可在浏览器打开使用，无需联网、无需安装。
+  数据：保存在浏览器 localStorage 中（键名 sleepRecordsLocal_v1），只在本机本浏览器有效。
+  自定义：改颜色看 :root 变量；改字段看表单 HTML 和 saveRecord()；改存储看 load()/saveAll()。
+  备份：请定期用页面底部「导出 JSON」备份，换浏览器/清缓存前务必先导出。
+-->
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1a1a1a;--muted:#6b7280;--line:#e5e7eb;--accent:#a9c6e8;--accent-dark:#3a5a80;--accent2:#eef4fb;--radius:16px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}h1{font-size:26px;margin:8px 0 4px}h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:18px 0 8px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:15px;font-weight:400;background:#fff;color:var(--text)}textarea{resize:vertical}
+#date::-webkit-datetime-edit,#bedTime::-webkit-datetime-edit,#wakeTime::-webkit-datetime-edit{font-family:inherit;font-size:inherit;font-weight:inherit}
+.stars{display:flex;gap:6px}.stars button{flex:1;padding:9px 0;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:18px;cursor:pointer}.stars button.on{background:#fdf6e0;border-color:#e8c87a}
+.pills{display:flex;flex-wrap:wrap;gap:8px}.pills button{padding:8px 12px;border:1px solid var(--line);background:#fff;border-radius:999px;cursor:pointer;font-size:14px}.pills button.on{background:var(--accent);color:var(--accent-dark);border-color:#8fb0d9}
+.habit-list{display:grid;grid-template-columns:1fr;gap:18px}.habit-item{width:100%}.habit-item>label{font-size:15px;color:var(--text);margin-bottom:9px}.habit-item .pills button{padding:9px 16px}.habit-item .custom-input{margin-top:9px;max-width:260px}.exercise-duration{margin-top:12px}.exercise-duration>label{display:inline-block;margin:0 8px 8px 0;font-size:14px}.exercise-duration .custom-input{display:inline-block;width:145px;margin:0 6px 0 0}.unit{color:var(--muted);font-size:14px}
+.btn{width:100%;padding:13px;border:1px solid #8fb0d9;border-radius:12px;background:#c2d7f0;color:var(--accent-dark);font-size:16px;font-weight:600;cursor:pointer;margin-top:14px}.btn.secondary{background:#fff;color:var(--text);border:1px solid var(--line);font-size:14px;padding:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.hint{font-size:13px;color:var(--muted)}.duration{font-size:22px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center}.stat b{font-size:22px;display:block}.stat span{font-size:13px;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:10px}.bar-wrap{flex:1;text-align:center;font-size:12px;color:var(--muted)}.bar{margin:0 auto;width:70%;max-width:42px;background:var(--accent);border-radius:8px 8px 0 0;min-height:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}.item-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.item-actions button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+.tag{display:inline-block;background:var(--accent2);padding:2px 8px;border-radius:999px;font-size:12px;margin:2px 4px 2px 0}.empty{color:var(--muted);text-align:center;padding:20px}
+[hidden]{display:none!important}details{margin-top:10px}summary{cursor:pointer;color:var(--muted);font-size:14px}code{background:#f3f4f6;padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🌙 睡眠记录</h1>
+<p class="sub">花一分钟顺手记下来，慢慢就能看出谁在偷你的觉。</p>
+<section class="card">
+<h2 id="formTitle">记录今晚</h2>
+<div class="grid">
+<div><label>日期（按起床那天算）</label><input type="date" id="date"></div>
+<div><label>睡眠时长</label><div class="duration" id="durationPreview">—</div></div>
+<div><label>入睡时间</label><input type="time" id="bedTime" value="23:30"></div>
+<div><label>起床时间</label><input type="time" id="wakeTime" value="07:30"></div>
+</div>
+<h3>睡眠质量</h3><div class="stars" id="stars"></div>
+<h3>醒来感觉</h3><div class="pills" id="feelings"></div>
+<div style="margin-top:14px"><label>睡眠备注</label><textarea id="sleepNote" rows="2" placeholder=" "></textarea></div>
+
+<h3>白天与睡前习惯</h3>
+<div class="habit-list">
+<div class="habit-item"><label>💊 安眠药服用量</label><div class="pills" id="dosePresets"></div><input class="custom-input" type="text" id="sleepMedDose" inputmode="decimal" value="0" placeholder="输入片数，如 1/4 或 0.25" hidden></div>
+<div class="habit-item"><label>💤 午觉时长</label><div class="pills" id="napPresets"></div><input class="custom-input" type="number" id="napMin" min="0" max="1440" step="1" inputmode="numeric" value="0" placeholder="输入分钟数" hidden><p class="hint">午觉单独记录，不计入夜间睡眠时长。</p></div>
+<div class="habit-item"><label>🏋️‍♀️ 运动（可多选）</label><div class="pills" id="exerciseTypes"></div><input class="custom-input" type="text" id="exerciseType" placeholder="输入其他运动，多个请用逗号分隔" hidden><div class="exercise-duration" id="exerciseDurationField" hidden><label>运动总时长</label><div class="pills" id="exercisePresets"></div><input class="custom-input" type="number" id="exerciseMin" min="0" max="1440" step="1" value="0" placeholder="输入总时长" hidden><span class="unit" id="exerciseUnit" hidden>分钟</span></div></div>
+<div class="habit-item"><label>🧘‍♀️ 冥想时长</label><div class="pills" id="medPresets"></div><input class="custom-input" type="number" id="meditationMin" min="0" max="1440" step="1" value="0" placeholder="输入分钟数" hidden></div>
+</div>
+<div style="margin-top:14px"><label>自由备注</label><textarea id="habitNote" rows="2" placeholder=" "></textarea></div>
+<button class="btn" id="saveBtn">保存记录</button>
+<button class="btn secondary" id="cancelEdit" style="display:none">取消编辑</button>
+<p class="hint" id="msg"></p>
+</section>
+
+<section class="card"><h2>最近 7 天概览</h2><div class="stats">
+<div class="stat"><b id="statAvg">—</b><span>平均时长</span></div>
+<div class="stat"><b id="statCount">0</b><span>已记录晚数</span></div>
+<div class="stat"><b id="statQuality">—</b><span>平均质量</span></div></div>
+<div class="chart" id="chart"></div><div id="compare"></div></section>
+
+<section class="card"><h2>历史记录</h2><div id="history"></div></section>
+<section class="card"><h2>数据管理</h2>
+<p class="hint">数据保存在浏览器 localStorage。换电脑、换浏览器或清理缓存前，请先导出备份。</p>
+<div class="row">
+<button class="btn secondary" id="exportJson">导出 JSON</button>
+<button class="btn secondary" id="exportCsv">导出 CSV</button>
+<label style="flex:1"><span class="btn secondary" style="display:block;text-align:center;cursor:pointer">导入 JSON</span><input type="file" id="importFile" accept=".json,application/json" hidden></label>
+<button class="btn secondary" id="clearAll">清空全部</button>
+</div>
+<details><summary>想自己改这个文件？看这里</summary>
+<p class="hint">用记事本 / VS Code 打开本文件即可编辑：改颜色改顶部 <code>:root</code>；加字段在表单里加一个 <code>input</code>，再在 <code>saveRecord()</code> 里把它存进对象，并在 <code>renderHistory()</code> 里显示；改存储键名搜 <code>STORAGE_KEY</code>。改完保存，刷新浏览器即可生效。</p></details>
+</section>
+</div>
+
+<script>
+const STORAGE_KEY='sleepRecordsLocal_v1'; // ← 自定义：存储键名
+let records=load(), editingId=null, quality=0, feeling='', selectedExerciseTypes=new Set();
+const FEELINGS=['神清气爽',"还不错",'一般','微困','很疲惫'];
+const EXERCISE_PRESETS=['徒步','跑步','健身','球类','游泳','骑行'];
+const customInputs=new Set();
+const $=id=>document.getElementById(id);
+function load(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||[]}catch(e){return[]}}
+function saveAll(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records))}
+function todayStr(){const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
+function calcMin(bed,wake){if(!bed||!wake)return null;const [bh,bm]=bed.split(':').map(Number),[wh,wm]=wake.split(':').map(Number);let m=(wh*60+wm)-(bh*60+bm);if(m<=0)m+=1440;return m}
+function fmt(min){if(min==null)return'—';return Math.floor(min/60)+' 小时 '+(min%60)+' 分钟'}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function updatePreview(){$('durationPreview').textContent=fmt(calcMin($('bedTime').value,$('wakeTime').value))}
+function renderPickers(){
+ $('stars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-q="${n}" class="${quality>=n?'on':''}">★</button>`).join('');
+ document.querySelectorAll('#stars button').forEach(b=>b.onclick=()=>{quality=+b.dataset.q;renderPickers()});
+ $('feelings').innerHTML=FEELINGS.map(f=>`<button type="button" class="${feeling===f?'on':''}" data-f="${f}">${f}</button>`).join('');
+ document.querySelectorAll('#feelings button').forEach(b=>b.onclick=()=>{feeling=b.dataset.f;renderPickers()});
+ renderHabitOptions('dosePresets','sleepMedDose',[['0','未服用'],['1/3','1/3 片'],['1/2','1/2 片'],['2/3','2/3 片'],['1','1 片']]);
+ renderHabitOptions('napPresets','napMin',[[0,'没睡'],[15,'15 分钟'],[30,'30 分钟'],[45,'45 分钟'],[60,'60 分钟']]);
+ renderHabitOptions('exercisePresets','exerciseMin',[[15,'15 分钟'],[30,'30 分钟'],[45,'45 分钟'],[60,'60 分钟'],[90,'90 分钟']]);
+ renderExerciseTypes();
+ renderHabitOptions('medPresets','meditationMin',[[0,'没做'],[5,'5 分钟'],[10,'10 分钟'],[15,'15 分钟'],[20,'20 分钟'],[30,'30 分钟']]);
+}
+function renderHabitOptions(boxId,inputId,options){
+ const input=$(inputId),box=$(boxId),values=options.map(([value])=>String(value));
+ const isCustom=customInputs.has(inputId)||!values.includes(String(input.value));
+ input.hidden=!isCustom;
+ box.innerHTML=options.map(([value,label])=>`<button type="button" data-value="${value}" class="${!isCustom&&String(input.value)===String(value)?'on':''}">${label}</button>`).join('')+`<button type="button" data-custom="1" class="${isCustom?'on':''}">自由输入</button>`;
+ box.querySelectorAll('button').forEach(button=>button.onclick=()=>{
+  if(button.dataset.custom){customInputs.add(inputId);renderPickers();input.focus()}
+  else{customInputs.delete(inputId);input.value=button.dataset.value;renderPickers()}
+ });
+}
+function renderExerciseTypes(){
+ const input=$('exerciseType'),box=$('exerciseTypes'),isCustom=customInputs.has('exerciseType');
+ input.hidden=!isCustom;
+ const hasSelection=selectedExerciseTypes.size>0||parseExerciseTypes(input.value).length>0;
+ box.innerHTML=`<button type="button" data-none="1" class="${!hasSelection&&!isCustom?'on':''}" aria-pressed="${!hasSelection&&!isCustom}">无</button>`+
+  EXERCISE_PRESETS.map(type=>`<button type="button" data-value="${type}" class="${selectedExerciseTypes.has(type)?'on':''}" aria-pressed="${selectedExerciseTypes.has(type)}">${type}</button>`).join('')+
+  `<button type="button" data-custom="1" class="${isCustom?'on':''}" aria-pressed="${isCustom}">其他</button>`;
+ box.querySelectorAll('button').forEach(button=>button.onclick=()=>{
+  if(button.dataset.none){selectedExerciseTypes.clear();customInputs.delete('exerciseType');input.value='';$('exerciseMin').value=0;customInputs.delete('exerciseMin')}
+  else if(button.dataset.custom){customInputs.add('exerciseType');if(Number($('exerciseMin').value)<=0)$('exerciseMin').value=30}
+  else{const type=button.dataset.value;selectedExerciseTypes.has(type)?selectedExerciseTypes.delete(type):selectedExerciseTypes.add(type);if(selectedExerciseTypes.size&&Number($('exerciseMin').value)<=0)$('exerciseMin').value=30;if(!selectedExerciseTypes.size&&!isCustom){$('exerciseMin').value=0;customInputs.delete('exerciseMin')}}
+  renderPickers();if(button.dataset.custom)input.focus();
+ });
+ const hasExercise=isCustom||selectedExerciseTypes.size>0;
+ $('exerciseDurationField').hidden=!hasExercise;
+ $('exerciseUnit').hidden=$('exerciseMin').hidden;
+}
+function parseExerciseTypes(value){return String(value||'').split(/[,，、]/).map(type=>type.trim()).filter(Boolean)}
+function getSelectedExerciseTypes(){return [...new Set([...selectedExerciseTypes,...(customInputs.has('exerciseType')?parseExerciseTypes($('exerciseType').value):[])])]}
+function recordExerciseTypes(record){
+ const values=Array.isArray(record.exerciseTypes)?record.exerciseTypes:parseExerciseTypes(record.exerciseType);
+ return [...new Set(values.map(type=>String(type).trim()).filter(Boolean))];
+}
+function renderExerciseTag(record){
+ const types=recordExerciseTypes(record),minutes=Number(record.exerciseMin)||0;
+ if(!types.length&&!minutes)return'';
+ return `<span class="tag">运动：${esc(types.join('、')||'未注明')} · 共 ${esc(minutes)} 分钟</span>`;
+}
+</script>
+<script>
+function collect(){
+ const date=$('date').value,bedTime=$('bedTime').value,wakeTime=$('wakeTime').value;
+ if(!date||!bedTime||!wakeTime){$('msg').textContent='请先填日期、入睡和起床时间。';return null}
+ const dose=$('sleepMedDose').value.trim();
+ const doseMatch=dose.match(/^(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/),doseValid=doseMatch&&(!doseMatch[2]||Number(doseMatch[2])>0);
+ if(!doseValid){$('msg').textContent='安眠药服用量请填写非负数字或分数，例如 0.25 或 1/4。';$('sleepMedDose').focus();return null}
+ const napMin=Number($('napMin').value),hasNap=napMin>0;
+ if(!Number.isInteger(napMin)||napMin<0||napMin>1440){$('msg').textContent='午觉时长请填写 0–1440 的整数分钟。';$('napMin').focus();return null}
+ const exerciseTypes=getSelectedExerciseTypes(),exerciseMin=Number($('exerciseMin').value),meditationMin=Number($('meditationMin').value);
+ if(customInputs.has('exerciseType')&&!exerciseTypes.length){$('msg').textContent='请输入运动项目，或选择一个预设项目。';$('exerciseType').focus();return null}
+ if(!Number.isFinite(exerciseMin)||exerciseMin<0||exerciseMin>1440){$('msg').textContent='运动时长请填写 0–1440 分钟。';$('exerciseMin').focus();return null}
+ if(!Number.isFinite(meditationMin)||meditationMin<0||meditationMin>1440){$('msg').textContent='冥想时长请填写 0–1440 分钟。';$('meditationMin').focus();return null}
+ const original=editingId?records.find(r=>r.id===editingId):null;
+ return {...original,id:editingId||Date.now().toString(),date,bedTime,wakeTime,durationMin:calcMin(bedTime,wakeTime),quality,feeling,
+ sleepNote:$('sleepNote').value.trim(),sleepMedDose:dose||null,hasNap,napMin,
+ exerciseTypes,exerciseType:exerciseTypes.join('、'),exerciseMin:exerciseTypes.length?exerciseMin:0,
+ meditationMin,habitNote:$('habitNote').value.trim(),updatedAt:Date.now()};
+}
+function resetForm(){editingId=null;quality=0;feeling='';$('formTitle').textContent='记录今晚';$('saveBtn').textContent='保存记录';$('cancelEdit').style.display='none';
+ $('date').value=todayStr();$('bedTime').value='23:30';$('wakeTime').value='07:30';$('sleepNote').value='';$('habitNote').value='';
+ customInputs.clear();selectedExerciseTypes.clear();$('sleepMedDose').value='0';$('napMin').value=0;$('exerciseType').value='';$('exerciseMin').value=0;$('meditationMin').value=0;renderPickers();updatePreview()}
+function editRecord(id){const r=records.find(x=>x.id===id);if(!r)return;editingId=id;$('formTitle').textContent='编辑记录';$('saveBtn').textContent='保存修改';$('cancelEdit').style.display='block';
+ $('date').value=r.date;$('bedTime').value=r.bedTime;$('wakeTime').value=r.wakeTime;quality=r.quality||0;feeling=r.feeling||'';$('sleepNote').value=r.sleepNote||'';
+ customInputs.clear();const savedExerciseTypes=recordExerciseTypes(r);selectedExerciseTypes=new Set(savedExerciseTypes.filter(type=>EXERCISE_PRESETS.includes(type)));const customExerciseTypes=savedExerciseTypes.filter(type=>!EXERCISE_PRESETS.includes(type));$('sleepMedDose').value=r.sleepMedDose??'0';$('napMin').value=r.napMin||0;$('exerciseType').value=customExerciseTypes.join('、');if(customExerciseTypes.length)customInputs.add('exerciseType');$('exerciseMin').value=r.exerciseMin||0;$('meditationMin').value=r.meditationMin||0;$('habitNote').value=r.habitNote||'';renderPickers();updatePreview();window.scrollTo({top:0,behavior:'smooth'})}
+function avg(arr){return arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null}
+function render(){
+ records.sort((a,b)=>b.date.localeCompare(a.date));
+ const last7=records.slice(0,7), a=avg(last7.map(r=>r.durationMin)), q=avg(last7.filter(r=>r.quality).map(r=>r.quality));
+ $('statAvg').textContent=a?fmt(Math.round(a)):'—';$('statCount').textContent=last7.length;$('statQuality').textContent=q?q.toFixed(1)+' ★':'—';
+ const max=Math.max(600,...last7.map(r=>r.durationMin||0));
+ $('chart').innerHTML=last7.length?[...last7].reverse().map(r=>`<div class="bar-wrap"><div class="bar" style="height:${Math.max(6,(r.durationMin/max)*100)}px"></div>${r.date.slice(5)}<br>${fmt(r.durationMin)}</div>`).join(''):'<div class="empty" style="margin:auto">还没有记录</div>';
+ // 习惯对照：有/无两组的平均时长与质量
+ const groups=[['白天午觉',r=>r.hasNap,r=>typeof r.hasNap==='boolean'],['运动了',r=>r.exerciseMin>0],['冥想了',r=>r.meditationMin>0]];
+ const rows=groups.map(([name,fn,known=()=>true])=>{const eligible=records.filter(known),yes=eligible.filter(fn),no=eligible.filter(r=>!fn(r));if(!yes.length||!no.length)return'';
+  return `<tr><td>${name}</td><td>有：${fmt(Math.round(avg(yes.map(r=>r.durationMin))))} / ${avg(yes.filter(r=>r.quality).map(r=>r.quality))?.toFixed(1)||'—'}★</td><td>无：${fmt(Math.round(avg(no.map(r=>r.durationMin))))} / ${avg(no.filter(r=>r.quality).map(r=>r.quality))?.toFixed(1)||'—'}★</td></tr>`}).join('');
+ $('compare').innerHTML=rows?`<h3>习惯对照（全部记录）</h3><table><tr><th>习惯</th><th>有</th><th>无</th></tr>${rows}</table>`:'';
+ $('history').innerHTML=records.length?records.map(r=>`<div class="item"><div class="item-head"><b>${esc(r.date)} · ${fmt(r.durationMin)}</b><span>${'★'.repeat(r.quality||0)}${r.feeling?' · '+esc(r.feeling):''}</span><span class="item-actions"><button onclick="editRecord('${r.id}')">编辑</button> <button onclick="delRecord('${r.id}')">删除</button></span></div>
+ <div class="hint">${esc(r.bedTime)} 入睡 → ${esc(r.wakeTime)} 起床</div><div>
+ ${r.sleepMedDose!=null?`<span class="tag">安眠药：${r.sleepMedDose==='0'?'未服用':esc(r.sleepMedDose)}</span>`:'<span class="tag">安眠药：未记录</span>'}${r.hasNap===true?`<span class="tag">午觉 ${r.napMin>0?esc(r.napMin)+' 分钟':'时长未记录'}</span>`:r.hasNap===false?'<span class="tag">无午觉</span>':'<span class="tag">午觉：未记录</span>'}${renderExerciseTag(r)}${r.meditationMin?`<span class="tag">冥想 ${r.meditationMin} 分钟</span>`:''}</div>
+ ${r.sleepNote?`<div>睡眠备注：${esc(r.sleepNote)}</div>`:''}${r.habitNote?`<div>自由备注：${esc(r.habitNote)}</div>`:''}</div>`).join(''):'<div class="empty">还没有记录，今晚记第一笔吧。</div>';
+}
+function delRecord(id){if(!confirm('删除这条记录？'))return;records=records.filter(r=>r.id!==id);saveAll();render()}
+window.editRecord=editRecord;window.delRecord=delRecord;
+$('saveBtn').onclick=()=>{const r=collect();if(!r)return;const i=records.findIndex(x=>x.id===r.id);if(i>=0)records[i]=r;else records.push(r);saveAll();render();resetForm();$('msg').textContent='已保存 ✓'};
+$('cancelEdit').onclick=resetForm;
+['bedTime','wakeTime'].forEach(id=>$(id).addEventListener('change',updatePreview));
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+$('exportJson').onclick=()=>download('sleep-records.json',JSON.stringify(records,null,2),'application/json');
+function csvCell(value){return '"'+String(value??'').replace(/"/g,'""')+'"'}
+$('exportCsv').onclick=()=>{const keys=['date','bedTime','wakeTime','durationMin','quality','feeling','sleepMedDose','hasNap','napMin','exerciseTypes','exerciseMin','meditationMin','sleepNote','habitNote'];const text=[keys.join(','),...records.map(r=>keys.map(k=>csvCell(k==='exerciseTypes'?recordExerciseTypes(r).join('、'):r[k])).join(','))].join('\r\n');download('sleep-records.csv','\ufeff'+text,'text/csv;charset=utf-8')};
+$('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d))throw 0;records=d;saveAll();render();alert('导入成功：'+d.length+' 条')}catch(_){alert('导入失败：请选择本页面导出的 JSON 文件')}})};
+$('clearAll').onclick=()=>{if(confirm('清空全部记录？此操作不可恢复，建议先导出备份。')){records=[];saveAll();render();resetForm()}};
+['sleepMedDose','napMin','exerciseType','exerciseMin','meditationMin'].forEach(id=>$(id).addEventListener('input',renderPickers));
+resetForm();render();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
