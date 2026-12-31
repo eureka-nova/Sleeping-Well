@@ -4,9 +4,9 @@ A simple, private sleep diary that runs in your browser. Take a minute to log la
 
 ## Try it
 
-- **iPhone / iPad:** Log in to Netlify, open [Netlify Drop](https://app.netlify.com/drop), and drag the files from [Releases](https://github.com/eureka-nova/Sleeping-Well/releases/Source code.zip) into the page. Netlify will create your own URL for the site; open that URL in Safari and add it to your Home Screen. No build command is needed.
-- **Android:** Download and install the APK from [Releases](https://github.com/eureka-nova/Sleeping-Well/releases/SleepingWell.apk). No Netlify setup is needed.
-
+- **iPhone / iPad:** Download [`web.zip`](https://github.com/eureka-nova/Sleeping-Well/releases/latest/download/web.zip), unzip it, and drag the unzipped `web` folder (the folder containing `index.html`) into [Netlify Drop](https://app.netlify.com/drop). Netlify will create your own URL for the site; open that URL in Safari and add it to your Home Screen. Do not download the Source code archives shown on the Releases page.
+- **Android:** Download and install [`SleepingWell.apk`](https://github.com/eureka-nova/Sleeping-Well/releases/latest/download/SleepingWell.apk) directly. No Netlify setup is needed.
+  
 ## Features
 
 - Log bedtime, wake time, sleep quality (1–5 stars), how you felt on waking, and notes
