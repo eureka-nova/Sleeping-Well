@@ -2,7 +2,10 @@
 
 A simple, private sleep diary that runs in your browser. Take a minute to log last night's sleep, and see over time which habits affect it. The interface is in Chinese.
 
-**Try it:** https://lambent-axolotl-b1ee3a.netlify.app
+## Try it
+
+- **iPhone / iPad:** Log in to Netlify, open [Netlify Drop](https://app.netlify.com/drop), and drag the files from this repository (the folder containing `index.html`) into the page. Netlify will create your own URL for the site; open that URL in Safari and add it to your Home Screen. No build command is needed.
+- **Android:** Download and install the APK from [Releases](https://github.com/eureka-nova/Sleeping-Well/releases). No Netlify setup is needed.
 
 ## Features
 
@@ -19,7 +22,6 @@ A simple, private sleep diary that runs in your browser. Take a minute to log la
 Records are stored only in your browser (`localStorage`). There is no account, and the app doesn't upload your records.
 
 This also means they don't sync between devices, and clearing your browser data deletes them. **Export a JSON backup regularly.** Importing a backup replaces all current records; it does not merge them.
-
 
 ## Files
 
